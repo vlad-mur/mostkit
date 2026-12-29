@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
-<title>МостKit</title><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffc414"><script>if(/tgWebApp/.test(location.hash+location.search)||window.TelegramWebviewProxy)document.write('<script src="lib/telegram-web-app.js"><\/script>')</script>
+<title>МостKit</title><link rel="icon" type="image/png" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffc414"><script>if(/tgWebApp/.test(location.hash+location.search)||window.TelegramWebviewProxy||(()=>{try{return sessionStorage.getItem("__telegram__initParams")}catch{}})())document.write('<script src="lib/telegram-web-app.js"><\/script>')</script>
 <meta name="description" content="МостKit: предварительный подбор крана и сборка башен СВСиУ со схемой, спецификацией и листом А3 в PDF.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(fonts/golos-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(fonts/golos-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}</style>
@@ -39,7 +39,7 @@ header .w{display:flex;gap:12px;align-items:center}#back{flex:none;width:44px;he
 <h2>Лист PDF</h2><p>Перед выгрузкой приложение спросит организацию, объект, вид работ, должность и фамилию. Они попадут в основную надпись. Данные запоминаются на этом устройстве.</p>
 <h2>Важно</h2><ul><li>Расчёт предварительный и не заменяет ППР.</li><li>Данные крана перед подъёмом сверяйте с его паспортом.</li><li>Общую устойчивость башни и основание под ней проверяют расчётом в ППР.</li></ul>
 <h2>Источники данных</h2><p>Паспорта и таблицы грузоподъёмности кранов, инструкция МИК-С2, паспорт ИПРС и номенклатура МОП ХСИ-20, инструкции, каталоги и таблицы PERI.</p>
-<h2>Разработчик</h2><p>Владислав Муравский</p><p>Вопросы, ошибки и предложения: <a href="https://t.me/vlad_muravskii" target="_blank" rel="noopener" style="color:var(--load);display:inline-block;padding:10px 0">Telegram @vlad_muravskii</a></p><p class="mut" style="font-size:14px;margin-top:20px">Версия 1.0, декабрь 2026<br>© 2026 Uladzislau Murauski. All rights reserved.</p></div></section>
+<h2>Разработчик</h2><p>Владислав Муравский</p><p>Вопросы, ошибки и предложения: <a href="https://t.me/vlad_muravskii" target="_blank" rel="noopener" style="color:var(--load);display:inline-block;padding:10px 0">Telegram @vlad_muravskii</a></p><p class="mut" style="font-size:14px;margin-top:20px">Версия 1.1, декабрь 2026<br>© 2026 Uladzislau Murauski. All rights reserved.</p></div></section>
 
 <section id="s-crane" hidden>
 <style>#s-crane .top{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-top:14px;padding-bottom:12px}
@@ -821,6 +821,9 @@ if(r.ok){tg.HapticFeedback?.notificationOccurred?.('success');return'PDF отп�
 setTimeout(()=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Скачать через браузер';b.onclick=()=>go(v);m.append(document.createElement('br'),b)});return t||'Не удалось отправить PDF в чат.'}};
 else{$('pdf').onclick=()=>{$('pdfm').textContent='Расчёт открыт в браузере, скачайте PDF там.';go('crane')};$('t-pdf').onclick=()=>{$('t-m').textContent='Лист открыт в браузере, скачайте PDF там.';go('tower')};}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://t.me/"]');if(a){e.preventDefault();tg.openTelegramLink(a.href)}})}
+const VER='8fa773f42d';// новая версия на сайте: один раз перезагрузить страницу
+const upd=async()=>{try{const v=(await(await fetch('version.txt?t='+Date.now(),{cache:'no-store'})).text()).trim();if(!/^[0-9a-f]{10}$/.test(v)||v===VER||sessionStorage.getItem('upd')===v||document.querySelector('dialog[open]'))return;sessionStorage.setItem('upd',v);await fetch('./',{cache:'reload'});location.reload()}catch{}};
+upd();document.addEventListener('visibilitychange',()=>{if(!document.hidden)upd()});
 start(from?.o);if(from)addEventListener('load',()=>ask(from.v==='tower'?1:0));
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script></body></html>

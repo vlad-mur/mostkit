@@ -1,4 +1,4 @@
-// МостKit: пересылает готовый PDF в чат с ботом тому, кто нажал кнопку. Файлы не хранит.
+// МостKit: пересылает готовый PDF в чат с ботом тому, кто нажал кнопку, и отвечает на «Старт». Ничего не хранит.
 const SITE = 'https://vlad-mur.github.io', MAX = 10 * 1024 * 1024, enc = new TextEncoder();
 const hmac = async (key, text) => new Uint8Array(await crypto.subtle.sign('HMAC',
   await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), enc.encode(text)));
@@ -15,12 +15,33 @@ async function user(initData, token) {
   return JSON.parse(p.get('user') || 'null')?.id || null;
 }
 
+const HELLO = ['Здравствуйте! Это МостKit: подбор крана и башен СВСиУ с листом в PDF.',
+  'Нажмите кнопку ниже, чтобы открыть приложение. Готовые листы PDF придут в этот чат.',
+  'В следующий раз приложение можно запустить кнопкой «Открыть» слева от строки сообщения.'].join('\n\n');
+const hex = a => [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+const api = (token, method, body) => fetch('https://api.telegram.org/bot' + token + '/' + method,
+  { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
 export default {
   async fetch(req, env) {
     const token = (env.BOT_TOKEN || '').trim();
     const say = (code, error) => new Response(JSON.stringify({ ok: code === 200, error }), { status: code,
       headers: { 'content-type': 'application/json', 'access-control-allow-origin': SITE, 'vary': 'origin' } });
     if (req.method === 'OPTIONS') return say(200);
+    const url = new URL(req.url);
+    if (token && url.pathname === '/hook' && req.method === 'POST') {   // сообщения боту
+      if (req.headers.get('x-telegram-bot-api-secret-token') !== hex(await hmac(enc.encode(token), 'hook'))) return say(403, 'auth');
+      try {
+        const m = (await req.json()).message;
+        if (m?.text && m.chat?.type === 'private') await api(token, 'sendMessage', { chat_id: m.chat.id, text: HELLO,
+          reply_markup: { inline_keyboard: [[{ text: 'Открыть МостKit', web_app: { url: SITE + '/mostkit/' } }]] } });
+      } catch {}
+      return say(200);
+    }
+    if (token && url.pathname === '/setup' && req.method === 'GET') {   // включить ответы бота (адрес всегда один и тот же)
+      const r = await api(token, 'setWebhook', { url: url.origin + '/hook', secret_token: hex(await hmac(enc.encode(token), 'hook')), allowed_updates: ['message'] });
+      return say(r.ok ? 200 : 502, r.ok ? 'hook on' : 'telegram ' + r.status);
+    }
     if (req.method === 'GET') return say(200, token ? 'ready' : 'no token');
     if (req.method !== 'POST' || !token) return say(400, 'bad request');
     if (Number(req.headers.get('content-length') || 0) > MAX) return say(413, 'too big');

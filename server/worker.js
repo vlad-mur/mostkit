@@ -18,6 +18,7 @@ async function user(initData, token) {
 const HELLO = ['Здравствуйте! Это МостKit: подбор крана и башен СВСиУ с листом в PDF.',
   'Нажмите кнопку ниже, чтобы открыть приложение. Готовые листы PDF придут в этот чат.',
   'В следующий раз приложение можно запустить кнопкой «Открыть» слева от строки сообщения.'].join('\n\n');
+const ABOUT = 'Подбор крана и сборка башен СВСиУ: МИК-С, МОП ХСИ-20, PERI.\n\nСхема, спецификация и лист А3 в PDF.\n\nНажмите «Старт».';
 const hex = a => [...a].map(b => b.toString(16).padStart(2, '0')).join('');
 const api = (token, method, body) => fetch('https://api.telegram.org/bot' + token + '/' + method,
   { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -40,7 +41,8 @@ export default {
     }
     if (token && url.pathname === '/setup' && req.method === 'GET') {   // включить ответы бота (адрес всегда один и тот же)
       const r = await api(token, 'setWebhook', { url: url.origin + '/hook', secret_token: hex(await hmac(enc.encode(token), 'hook')), allowed_updates: ['message'] });
-      return say(r.ok ? 200 : 502, r.ok ? 'hook on' : 'telegram ' + r.status);
+      const d = await api(token, 'setMyDescription', { description: ABOUT });   // текст до нажатия «Старт»
+      return say(r.ok && d.ok ? 200 : 502, r.ok && d.ok ? 'hook and text on' : 'telegram ' + r.status + ' ' + d.status);
     }
     if (req.method === 'GET') return say(200, token ? 'ready' : 'no token');
     if (req.method !== 'POST' || !token) return say(400, 'bad request');

@@ -711,7 +711,7 @@ $('pt').onclick=e=>{const b=e.target.closest('[data-z]');if(b)zoom3(b.dataset.z)
 $('v-go').onclick=()=>{st.m=Math.round(st.vh*st.vk/100)/10;st.s=1;st.w=.4;st.lh=st.vh;st.H=st.vh+2;location.hash='pick'};
 const svgw=(w,h,g)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${g}</svg>`;
 async function save(m,filename,doc){if(!dl){m.textContent='Скачивание недоступно в этом окне.';return}if(!window.pdfMake){m.textContent='Модуль PDF ещё загружается, нажмите ещё раз.';return}m.textContent='Готовлю файл…';
-try{const data=await new Promise((ok,no)=>{try{pdfMake.createPdf({pageSize:'A4',pageMargins:[40,34,40,34],defaultStyle:{fontSize:10},...doc}).getBlob(ok)}catch(x){no(x)}});await dl.save({filename,data});m.textContent='Готово.'}catch(x){m.textContent='Файл не сохранён. Попробуйте ещё раз.'}}
+try{const data=await new Promise((ok,no)=>{try{pdfMake.createPdf({pageSize:'A4',pageMargins:[40,34,40,34],defaultStyle:{fontSize:10},...doc}).getBlob(ok)}catch(x){no(x)}});m.textContent=await dl.save({filename,data})||'Готово.'}catch(x){m.textContent='Файл не сохранён. Попробуйте ещё раз.'}}
 // Лист расчёта: рамка и основная надпись по размерам СПДС (185 мм), всё в миллиметрах от угла листа
 const mm=72/25.4,FT={},mw=(s,z)=>{FT.c??=document.createElement('canvas').getContext('2d');FT.c.font=z+'px Roboto,Arial,sans-serif';return FT.c.measureText(s).width*1.03};
 const wrap=(s,w,z)=>{let n=1,c=0;for(const x of String(s).split(' ')){const u=mw(x+' ',z);if(c&&c+u-mw(' ',z)>w){n++;c=0}c+=u}return n};
@@ -813,7 +813,13 @@ let from=null;try{const m=location.hash.match(/^#x=(crane|tower)\.([\w-]+)$/);if
 const tg=window.Telegram?.WebApp,inTG=!!(tg&&tg.platform&&tg.platform!=='unknown');
 if(inTG){try{tg.ready();tg.expand();tg.disableVerticalSwipes?.();tg.setHeaderColor?.('#ffc414');const th=()=>{document.documentElement.dataset.theme=tg.colorScheme==='dark'?'dark':'light'};th();tg.onEvent('themeChanged',th);const bk=()=>{VW[cur()][2]?tg.BackButton?.show():tg.BackButton?.hide()};tg.BackButton?.onClick(()=>{const d=document.querySelector('dialog[open]');if(d)d.close();else location.hash=VW[cur()][2]||'home'});addEventListener('hashchange',bk);setTimeout(bk)}catch{}
 const go=v=>{const o={};for(const k in st)if(!PRV.includes(k)&&(k==='pk'||JSON.stringify(st[k])!==JSON.stringify(DEF[k])))o[k]=st[k];tg.openLink(location.href.split('#')[0].split('?')[0]+'#x='+v+'.'+b64(JSON.stringify(o)))};
-$('pdf').onclick=()=>{$('pdfm').textContent='Расчёт открыт в браузере, скачайте PDF там.';go('crane')};$('t-pdf').onclick=()=>{$('t-m').textContent='Лист открыт в браузере, скачайте PDF там.';go('tower')};
+const SRV='https://mostkit-pdf.vlad-mur.workers.dev/';
+if(SRV)dl={save:async({filename,data})=>{const v=dm?'tower':'crane',m=$(dm?'t-m':'pdfm');let t='';
+try{if(!tg.initDataUnsafe?.user?.allows_write_to_pm&&tg.isVersionAtLeast?.('6.9'))await new Promise(k=>{try{tg.requestWriteAccess(()=>k());setTimeout(k,3e4)}catch{k()}});
+const f=new FormData();f.set('initData',tg.initData);f.set('file',new File([data],filename,{type:'application/pdf'}));const c=new AbortController(),w=setTimeout(()=>c.abort(),45e3);const r=await fetch(SRV,{method:'POST',body:f,signal:c.signal}).finally(()=>clearTimeout(w));
+if(r.ok){tg.HapticFeedback?.notificationOccurred?.('success');return'PDF отправлен вам в чат с ботом МостKit.'}t=r.status===403?'Сессия устарела: закройте приложение и откройте снова.':r.status===409?'Бот не может вам написать: откройте чат с ботом и нажмите «Старт».':''}catch{}
+setTimeout(()=>{const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='Скачать через браузер';b.onclick=()=>go(v);m.append(document.createElement('br'),b)});return t||'Не удалось отправить PDF в чат.'}};
+else{$('pdf').onclick=()=>{$('pdfm').textContent='Расчёт открыт в браузере, скачайте PDF там.';go('crane')};$('t-pdf').onclick=()=>{$('t-m').textContent='Лист открыт в браузере, скачайте PDF там.';go('tower')};}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://t.me/"]');if(a){e.preventDefault();tg.openTelegramLink(a.href)}})}
 start(from?.o);if(from)addEventListener('load',()=>ask(from.v==='tower'?1:0));
 if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});

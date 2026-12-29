@@ -67,8 +67,12 @@ export default {
       if (req.headers.get('x-telegram-bot-api-secret-token') !== hex(await hmac(enc.encode(token), 'hook'))) return say(403, 'auth');
       try {
         const m = (await req.json()).message;
-        if (/^\/stat\b/.test(m?.text || '') && m.chat?.type === 'private' && String(m.from?.username).toLowerCase() === OWNER) {
-          await api(token, 'sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text: await report(env).catch(() => 'Статистика сейчас недоступна, попробуйте позже.') });
+        // «статистика», «стат», /stat – в том числе набранные не в той раскладке
+        if (/^[\/.]?(статистика|стат|stat|statistika|ыефе|cnfn|cnfnbcnbrf)(@\w+)?[.!?]?$/i.test((m?.text || '').trim()) && m.chat?.type === 'private') {
+          const me = String(m.from?.username || '');
+          await api(token, 'sendMessage', { chat_id: m.chat.id, parse_mode: 'HTML', text: me.toLowerCase() === OWNER
+            ? await report(env).catch(() => 'Статистика сейчас недоступна, попробуйте позже.')
+            : 'Статистика доступна только разработчику приложения.' + (me ? ' Вы вошли как @' + me + '.' : ' У вашего аккаунта не задано имя пользователя.') });
         } else if (m?.text && m.chat?.type === 'private') await api(token, 'sendMessage', { chat_id: m.chat.id, text: HELLO,
           reply_markup: { inline_keyboard: [[{ text: 'Открыть МостKit', web_app: { url: SITE + '/mostkit/' } }]] } });
       } catch {}
